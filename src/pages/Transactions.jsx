@@ -11,8 +11,12 @@ export default function Transactions() {
   const { canEdit, canDelete } = useAuth();
   const [form, setForm] = useState(emptyForm);
   const [customers, setCustomers] = useState([]);
+  
+  // New/Updated States
+  const [models, setModels] = useState([]);
   const [items, setItems] = useState([]);
-  const [filteredModels, setFilteredModels] = useState([]);
+  const [filteredItems, setFilteredItems] = useState([]);
+  
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [unitOptions, setUnitOptions] = useState([]);
   const [files, setFiles] = useState([]);
@@ -24,6 +28,8 @@ export default function Transactions() {
   useEffect(() => {
     api.get('/customers').then(r => setCustomers(r.data)).catch(console.error);
     api.get('/items').then(r => setItems(r.data)).catch(console.error);
+    // Fetch all models on load
+    api.get('/models').then(r => setModels(r.data)).catch(console.error);
     fetchRecords();
   }, []);
 
@@ -34,7 +40,6 @@ export default function Transactions() {
     } catch (err) { console.error(err); }
   };
 
-  // When customer changes, fetch details
   const handleCustomerChange = (e) => {
     const cId = e.target.value;
     setForm(f => ({ ...f, customer_id: cId, customer_unit: '' }));
@@ -52,17 +57,24 @@ export default function Transactions() {
     }
   };
 
-  // When item changes, fetch models for that item
-  const handleItemChange = async (e) => {
-    const iId = e.target.value;
-    setForm(f => ({ ...f, item_id: iId, model_id: '' }));
-    if (iId) {
-      try {
-        const res = await api.get(`/items/${iId}/models`);
-        setFilteredModels(res.data);
-      } catch { setFilteredModels([]); }
+  // REVERSED LOGIC: When Model changes, filter Items
+  const handleModelChange = (e) => {
+    const mId = e.target.value;
+    setForm(f => ({ ...f, model_id: mId, item_id: '' })); // Reset item_id when model changes
+    
+    if (mId) {
+      // Filter items that belong to the selected model
+      const relatedItems = items.filter(i => i.model_id === parseInt(mId));
+      
+      // Deduplicate items by name just in case
+      const uniqueRelatedItems = relatedItems.reduce((acc, current) => {
+        if (!acc.find(item => item.item_name === current.item_name)) acc.push(current);
+        return acc;
+      }, []);
+      
+      setFilteredItems(uniqueRelatedItems);
     } else {
-      setFilteredModels([]);
+      setFilteredItems([]);
     }
   };
 
@@ -81,7 +93,6 @@ export default function Transactions() {
       const res = await api.post('/transactions', form);
       const txId = res.data.id;
 
-      // Upload attachments if any
       if (files.length > 0) {
         const fd = new FormData();
         files.forEach(f => fd.append('files', f));
@@ -95,7 +106,7 @@ export default function Transactions() {
       setFiles([]);
       setSelectedCustomer(null);
       setUnitOptions([]);
-      setFilteredModels([]);
+      setFilteredItems([]); // Reset filtered items
       fetchRecords();
     } catch (err) {
       setMsg(err.response?.data?.error || 'Error saving transaction');
@@ -114,12 +125,6 @@ export default function Transactions() {
     } catch (err) { setMsg('Error deleting'); }
     setTimeout(() => setMsg(''), 3000);
   };
-
-  // Get unique item names for dropdown (deduplicate)
-  const uniqueItems = items.reduce((acc, item) => {
-    if (!acc.find(a => a.item_name === item.item_name)) acc.push(item);
-    return acc;
-  }, []);
 
   const inputClass = "w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm";
   const labelClass = "block text-sm font-medium text-slate-700 mb-1";
@@ -141,7 +146,6 @@ export default function Transactions() {
         <div className="mb-6 pb-6 border-b border-slate-200">
           <h3 className="text-sm uppercase tracking-wider font-semibold text-slate-500 mb-4">Customer Details</h3>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Customer Dropdown */}
             <div>
               <label className={labelClass}>Customer Name *</label>
               <select name="customer_id" value={form.customer_id} onChange={handleCustomerChange} className={inputClass + ' bg-white'} required>
@@ -150,33 +154,14 @@ export default function Transactions() {
               </select>
             </div>
 
-            {/* Auto-filled customer details (read-only) */}
             {selectedCustomer && (
               <>
-                <div>
-                  <label className={labelClass}>Address Line 1</label>
-                  <input value={selectedCustomer.address_line1 || ''} readOnly className={inputClass + ' bg-slate-50'} />
-                </div>
-                <div>
-                  <label className={labelClass}>City</label>
-                  <input value={selectedCustomer.address_line2 || ''} readOnly className={inputClass + ' bg-slate-50'} />
-                </div>
-                <div>
-                  <label className={labelClass}>State</label>
-                  <input value={selectedCustomer.address_line3 || ''} readOnly className={inputClass + ' bg-slate-50'} />
-                </div>
-                <div>
-                  <label className={labelClass}>GST</label>
-                  <input value={selectedCustomer.gst || ''} readOnly className={inputClass + ' bg-slate-50'} />
-                </div>
-                <div>
-                  <label className={labelClass}>Pin Code</label>
-                  <input value={selectedCustomer.pin_code || ''} readOnly className={inputClass + ' bg-slate-50'} />
-                </div>
-                <div>
-                  <label className={labelClass}>Email</label>
-                  <input value={selectedCustomer.email || ''} readOnly className={inputClass + ' bg-slate-50'} />
-                </div>
+                <div><label className={labelClass}>Address Line 1</label><input value={selectedCustomer.address_line1 || ''} readOnly className={inputClass + ' bg-slate-50'} /></div>
+                <div><label className={labelClass}>City</label><input value={selectedCustomer.address_line2 || ''} readOnly className={inputClass + ' bg-slate-50'} /></div>
+                <div><label className={labelClass}>State</label><input value={selectedCustomer.address_line3 || ''} readOnly className={inputClass + ' bg-slate-50'} /></div>
+                <div><label className={labelClass}>GST</label><input value={selectedCustomer.gst || ''} readOnly className={inputClass + ' bg-slate-50'} /></div>
+                <div><label className={labelClass}>Pin Code</label><input value={selectedCustomer.pin_code || ''} readOnly className={inputClass + ' bg-slate-50'} /></div>
+                <div><label className={labelClass}>Email</label><input value={selectedCustomer.email || ''} readOnly className={inputClass + ' bg-slate-50'} /></div>
               </>
             )}
           </div>
@@ -187,7 +172,6 @@ export default function Transactions() {
           <h3 className="text-sm uppercase tracking-wider font-semibold text-slate-500 mb-4">Transaction Details</h3>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             
-            {/* Customer Unit (Moved to Transaction section) */}
             {selectedCustomer && (
               <div>
                 <label className={labelClass}>Customer Unit</label>
@@ -198,56 +182,36 @@ export default function Transactions() {
               </div>
             )}
 
-            {/* Item & Model */}
+            {/* Model First */}
             <div>
               <label className={labelClass}>Model Name</label>
-              <select name="item_id" value={form.item_id} onChange={handleItemChange} className={inputClass + ' bg-white'}>
-                <option value="">Select item</option>
-                {uniqueItems.map(i => <option key={i.id} value={i.id}>{i.item_name}</option>)}
+              <select name="model_id" value={form.model_id} onChange={handleModelChange} className={inputClass + ' bg-white'}>
+                <option value="">Select model</option>
+                {models.map(m => <option key={m.id} value={m.id}>{m.model_name}</option>)}
               </select>
             </div>
+            
+            {/* Item Second (Filtered) */}
             <div>
               <label className={labelClass}>Item Name</label>
-              <select name="model_id" value={form.model_id} onChange={handleChange} className={inputClass + ' bg-white'}>
-                <option value="">Select model</option>
-                {filteredModels.map(m => <option key={m.id} value={m.id}>{m.model_name}</option>)}
+              <select name="item_id" value={form.item_id} onChange={handleChange} className={inputClass + ' bg-white'} disabled={!form.model_id}>
+                <option value="">{form.model_id ? "Select item" : "Select a model first"}</option>
+                {filteredItems.map(i => <option key={i.id} value={i.id}>{i.item_name}</option>)}
               </select>
             </div>
 
-            {/* Other fields */}
-            <div>
-              <label className={labelClass}>Serial Number</label>
-              <input name="serial_number" value={form.serial_number} onChange={handleChange} className={inputClass} placeholder="Serial number" />
-            </div>
-            <div>
-              <label className={labelClass}>Invoice Number</label>
-              <input name="invoice_number" value={form.invoice_number} onChange={handleChange} className={inputClass} placeholder="Invoice number" />
-            </div>
-            <div>
-              <label className={labelClass}>Invoice Date</label>
-              <input name="invoice_date" type="date" value={form.invoice_date} onChange={handleChange} className={inputClass} />
-            </div>
-            <div>
-              <label className={labelClass}>DC Number</label>
-              <input name="dc_number" value={form.dc_number} onChange={handleChange} className={inputClass} placeholder="DC number" />
-            </div>
-            <div>
-              <label className={labelClass}>DC Date</label>
-              <input name="dc_date" type="date" value={form.dc_date} onChange={handleChange} className={inputClass} />
-            </div>
-            <div className="md:col-span-2 lg:col-span-1">
-              <label className={labelClass}>Remarks</label>
-              <textarea name="remarks" value={form.remarks} onChange={handleChange} className={inputClass} rows="2" placeholder="Optional remarks" />
-            </div>
+            <div><label className={labelClass}>Serial Number</label><input name="serial_number" value={form.serial_number} onChange={handleChange} className={inputClass} placeholder="Serial number" /></div>
+            <div><label className={labelClass}>Invoice Number</label><input name="invoice_number" value={form.invoice_number} onChange={handleChange} className={inputClass} placeholder="Invoice number" /></div>
+            <div><label className={labelClass}>Invoice Date</label><input name="invoice_date" type="date" value={form.invoice_date} onChange={handleChange} className={inputClass} /></div>
+            <div><label className={labelClass}>DC Number</label><input name="dc_number" value={form.dc_number} onChange={handleChange} className={inputClass} placeholder="DC number" /></div>
+            <div><label className={labelClass}>DC Date</label><input name="dc_date" type="date" value={form.dc_date} onChange={handleChange} className={inputClass} /></div>
+            <div className="md:col-span-2 lg:col-span-1"><label className={labelClass}>Remarks</label><textarea name="remarks" value={form.remarks} onChange={handleChange} className={inputClass} rows="2" placeholder="Optional remarks" /></div>
 
-            {/* File Upload */}
             <div className="md:col-span-2 lg:col-span-3">
               <label className={labelClass}>DC/Invoice Scanned Copy (PDFs)</label>
               <input type="file" accept="application/pdf" multiple onChange={handleFileChange}
                 className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-all" />
-              {files.length > 0 && (
-                <p className="mt-1 text-xs text-slate-500">{files.length} file(s) selected: {files.map(f => f.name).join(', ')}</p>
-              )}
+              {files.length > 0 && <p className="mt-1 text-xs text-slate-500">{files.length} file(s) selected: {files.map(f => f.name).join(', ')}</p>}
             </div>
           </div>
         </div>
@@ -258,7 +222,7 @@ export default function Transactions() {
         </button>
       </form>
 
-      {/* Records */}
+      {/* Records section remains identical */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200">
           <h2 className="text-lg font-semibold text-slate-700">Transaction Records ({records.length})</h2>
@@ -272,7 +236,7 @@ export default function Transactions() {
                 <div className="flex items-center gap-4">
                   <div>
                     <span className="font-medium text-slate-800">{r.customer_name}</span>
-                    <span className="ml-2 text-sm text-slate-500">{r.item_name} / {r.model_name}</span>
+                    <span className="ml-2 text-sm text-slate-500">{r.model_name} / {r.item_name}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">

@@ -135,45 +135,60 @@ export default function Transactions() {
       )}
 
       <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-8">
-        <h2 className="text-lg font-semibold text-slate-700 mb-4">New Transaction</h2>
+        <h2 className="text-xl font-semibold text-slate-800 mb-6">New Transaction</h2>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Customer Dropdown */}
-          <div>
-            <label className={labelClass}>Customer Name *</label>
-            <select name="customer_id" value={form.customer_id} onChange={handleCustomerChange} className={inputClass + ' bg-white'} required>
-              <option value="">Select customer</option>
-              {customers.map(c => <option key={c.id} value={c.id}>{c.customer_name}</option>)}
-            </select>
+        {/* --- SECTION 1: CUSTOMER DETAILS --- */}
+        <div className="mb-6 pb-6 border-b border-slate-200">
+          <h3 className="text-sm uppercase tracking-wider font-semibold text-slate-500 mb-4">Customer Details</h3>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* Customer Dropdown */}
+            <div>
+              <label className={labelClass}>Customer Name *</label>
+              <select name="customer_id" value={form.customer_id} onChange={handleCustomerChange} className={inputClass + ' bg-white'} required>
+                <option value="">Select customer</option>
+                {customers.map(c => <option key={c.id} value={c.id}>{c.customer_name}</option>)}
+              </select>
+            </div>
+
+            {/* Auto-filled customer details (read-only) */}
+            {selectedCustomer && (
+              <>
+                <div>
+                  <label className={labelClass}>Address Line 1</label>
+                  <input value={selectedCustomer.address_line1 || ''} readOnly className={inputClass + ' bg-slate-50'} />
+                </div>
+                <div>
+                  <label className={labelClass}>City</label>
+                  <input value={selectedCustomer.address_line2 || ''} readOnly className={inputClass + ' bg-slate-50'} />
+                </div>
+                <div>
+                  <label className={labelClass}>State</label>
+                  <input value={selectedCustomer.address_line3 || ''} readOnly className={inputClass + ' bg-slate-50'} />
+                </div>
+                <div>
+                  <label className={labelClass}>GST</label>
+                  <input value={selectedCustomer.gst || ''} readOnly className={inputClass + ' bg-slate-50'} />
+                </div>
+                <div>
+                  <label className={labelClass}>Pin Code</label>
+                  <input value={selectedCustomer.pin_code || ''} readOnly className={inputClass + ' bg-slate-50'} />
+                </div>
+                <div>
+                  <label className={labelClass}>Email</label>
+                  <input value={selectedCustomer.email || ''} readOnly className={inputClass + ' bg-slate-50'} />
+                </div>
+              </>
+            )}
           </div>
+        </div>
 
-          {/* Auto-filled customer details (read-only) */}
-          {selectedCustomer && (
-            <>
-              <div>
-                <label className={labelClass}>Address Line 1</label>
-                <input value={selectedCustomer.address_line1 || ''} readOnly className={inputClass + ' bg-slate-50'} />
-              </div>
-              <div>
-                <label className={labelClass}>City</label>
-                <input value={selectedCustomer.address_line2 || ''} readOnly className={inputClass + ' bg-slate-50'} />
-              </div>
-              <div>
-                <label className={labelClass}>State</label>
-                <input value={selectedCustomer.address_line3 || ''} readOnly className={inputClass + ' bg-slate-50'} />
-              </div>
-              <div>
-                <label className={labelClass}>GST</label>
-                <input value={selectedCustomer.gst || ''} readOnly className={inputClass + ' bg-slate-50'} />
-              </div>
-              <div>
-                <label className={labelClass}>Pin Code</label>
-                <input value={selectedCustomer.pin_code || ''} readOnly className={inputClass + ' bg-slate-50'} />
-              </div>
-              <div>
-                <label className={labelClass}>Email</label>
-                <input value={selectedCustomer.email || ''} readOnly className={inputClass + ' bg-slate-50'} />
-              </div>
+        {/* --- SECTION 2: TRANSACTION DETAILS --- */}
+        <div>
+          <h3 className="text-sm uppercase tracking-wider font-semibold text-slate-500 mb-4">Transaction Details</h3>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            
+            {/* Customer Unit (Moved to Transaction section) */}
+            {selectedCustomer && (
               <div>
                 <label className={labelClass}>Customer Unit</label>
                 <select name="customer_unit" value={form.customer_unit} onChange={handleChange} className={inputClass + ' bg-white'}>
@@ -181,64 +196,64 @@ export default function Transactions() {
                   {unitOptions.map(u => <option key={u} value={u}>{u}</option>)}
                 </select>
               </div>
-            </>
-          )}
-
-          {/* Item & Model */}
-          <div>
-            <label className={labelClass}>Item Name</label>
-            <select name="item_id" value={form.item_id} onChange={handleItemChange} className={inputClass + ' bg-white'}>
-              <option value="">Select item</option>
-              {uniqueItems.map(i => <option key={i.id} value={i.id}>{i.item_name}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className={labelClass}>Model Name</label>
-            <select name="model_id" value={form.model_id} onChange={handleChange} className={inputClass + ' bg-white'}>
-              <option value="">Select model</option>
-              {filteredModels.map(m => <option key={m.id} value={m.id}>{m.model_name}</option>)}
-            </select>
-          </div>
-
-          {/* Other fields */}
-          <div>
-            <label className={labelClass}>Serial Number</label>
-            <input name="serial_number" value={form.serial_number} onChange={handleChange} className={inputClass} placeholder="Serial number" />
-          </div>
-          <div>
-            <label className={labelClass}>Invoice Number</label>
-            <input name="invoice_number" value={form.invoice_number} onChange={handleChange} className={inputClass} placeholder="Invoice number" />
-          </div>
-          <div>
-            <label className={labelClass}>Invoice Date</label>
-            <input name="invoice_date" type="date" value={form.invoice_date} onChange={handleChange} className={inputClass} />
-          </div>
-          <div>
-            <label className={labelClass}>DC Number</label>
-            <input name="dc_number" value={form.dc_number} onChange={handleChange} className={inputClass} placeholder="DC number" />
-          </div>
-          <div>
-            <label className={labelClass}>DC Date</label>
-            <input name="dc_date" type="date" value={form.dc_date} onChange={handleChange} className={inputClass} />
-          </div>
-          <div className="md:col-span-2 lg:col-span-1">
-            <label className={labelClass}>Remarks</label>
-            <textarea name="remarks" value={form.remarks} onChange={handleChange} className={inputClass} rows="2" placeholder="Optional remarks" />
-          </div>
-
-          {/* File Upload */}
-          <div className="md:col-span-2 lg:col-span-3">
-            <label className={labelClass}>DC/Invoice Scanned Copy (PDFs)</label>
-            <input type="file" accept="application/pdf" multiple onChange={handleFileChange}
-              className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-all" />
-            {files.length > 0 && (
-              <p className="mt-1 text-xs text-slate-500">{files.length} file(s) selected: {files.map(f => f.name).join(', ')}</p>
             )}
+
+            {/* Item & Model */}
+            <div>
+              <label className={labelClass}>Item Name</label>
+              <select name="item_id" value={form.item_id} onChange={handleItemChange} className={inputClass + ' bg-white'}>
+                <option value="">Select item</option>
+                {uniqueItems.map(i => <option key={i.id} value={i.id}>{i.item_name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Model Name</label>
+              <select name="model_id" value={form.model_id} onChange={handleChange} className={inputClass + ' bg-white'}>
+                <option value="">Select model</option>
+                {filteredModels.map(m => <option key={m.id} value={m.id}>{m.model_name}</option>)}
+              </select>
+            </div>
+
+            {/* Other fields */}
+            <div>
+              <label className={labelClass}>Serial Number</label>
+              <input name="serial_number" value={form.serial_number} onChange={handleChange} className={inputClass} placeholder="Serial number" />
+            </div>
+            <div>
+              <label className={labelClass}>Invoice Number</label>
+              <input name="invoice_number" value={form.invoice_number} onChange={handleChange} className={inputClass} placeholder="Invoice number" />
+            </div>
+            <div>
+              <label className={labelClass}>Invoice Date</label>
+              <input name="invoice_date" type="date" value={form.invoice_date} onChange={handleChange} className={inputClass} />
+            </div>
+            <div>
+              <label className={labelClass}>DC Number</label>
+              <input name="dc_number" value={form.dc_number} onChange={handleChange} className={inputClass} placeholder="DC number" />
+            </div>
+            <div>
+              <label className={labelClass}>DC Date</label>
+              <input name="dc_date" type="date" value={form.dc_date} onChange={handleChange} className={inputClass} />
+            </div>
+            <div className="md:col-span-2 lg:col-span-1">
+              <label className={labelClass}>Remarks</label>
+              <textarea name="remarks" value={form.remarks} onChange={handleChange} className={inputClass} rows="2" placeholder="Optional remarks" />
+            </div>
+
+            {/* File Upload */}
+            <div className="md:col-span-2 lg:col-span-3">
+              <label className={labelClass}>DC/Invoice Scanned Copy (PDFs)</label>
+              <input type="file" accept="application/pdf" multiple onChange={handleFileChange}
+                className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-all" />
+              {files.length > 0 && (
+                <p className="mt-1 text-xs text-slate-500">{files.length} file(s) selected: {files.map(f => f.name).join(', ')}</p>
+              )}
+            </div>
           </div>
         </div>
 
         <button type="submit" disabled={loading}
-          className="mt-6 px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-medium hover:from-indigo-700 hover:to-purple-700 transition-all disabled:opacity-50 shadow-md">
+          className="mt-8 px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-medium hover:from-indigo-700 hover:to-purple-700 transition-all disabled:opacity-50 shadow-md">
           {loading ? 'Saving...' : 'Save Transaction'}
         </button>
       </form>

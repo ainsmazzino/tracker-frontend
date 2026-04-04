@@ -200,14 +200,14 @@ export default function Transactions() {
 
             {/* Item & Model */}
             <div>
-              <label className={labelClass}>Item Name</label>
+              <label className={labelClass}>Model Name</label>
               <select name="item_id" value={form.item_id} onChange={handleItemChange} className={inputClass + ' bg-white'}>
                 <option value="">Select item</option>
                 {uniqueItems.map(i => <option key={i.id} value={i.id}>{i.item_name}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelClass}>Model Name</label>
+              <label className={labelClass}>Item Name</label>
               <select name="model_id" value={form.model_id} onChange={handleChange} className={inputClass + ' bg-white'}>
                 <option value="">Select model</option>
                 {filteredModels.map(m => <option key={m.id} value={m.id}>{m.model_name}</option>)}
